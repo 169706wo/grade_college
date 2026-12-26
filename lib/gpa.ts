@@ -251,3 +251,59 @@ export function calculateTargetGpa(
     message: `남은 ${remainingCredits}학점에서 평균 ${requiredAvgGpa.toFixed(2)}점 이상을 받으면 목표를 달성할 수 있습니다.`,
   };
 }
+
+export interface GradeBreakdownItem {
+  grade: GradeLetter;
+  count: number;
+}
+
+const GRADED_TIERS: { grade: GradeLetter; point: number }[] = [
+  { grade: "A+", point: 4.5 },
+  { grade: "A0", point: 4.0 },
+  { grade: "B+", point: 3.5 },
+  { grade: "B0", point: 3.0 },
+  { grade: "C+", point: 2.5 },
+  { grade: "C0", point: 2.0 },
+  { grade: "D+", point: 1.5 },
+  { grade: "D0", point: 1.0 },
+  { grade: "F", point: 0.0 },
+];
+
+/**
+ * Calculates the minimum grade distribution across `courseCount` courses
+ * needed to achieve at least `requiredAvgGpa`.
+ */
+export function calculateGradeBreakdown(
+  requiredAvgGpa: number,
+  courseCount: number
+): GradeBreakdownItem[] {
+  if (courseCount <= 0 || requiredAvgGpa <= 0 || requiredAvgGpa > 4.5) {
+    return [];
+  }
+
+  // Find adjacent tiers [low, high] such that low.point <= requiredAvgGpa <= high.point
+  let high = GRADED_TIERS[0];
+  let low = GRADED_TIERS[GRADED_TIERS.length - 1];
+
+  for (let i = 0; i < GRADED_TIERS.length - 1; i++) {
+    const upper = GRADED_TIERS[i];
+    const lower = GRADED_TIERS[i + 1];
+    if (requiredAvgGpa >= lower.point - 1e-9 && requiredAvgGpa <= upper.point + 1e-9) {
+      high = upper;
+      low = lower;
+      break;
+    }
+  }
+
+  const totalNeeded = requiredAvgGpa * courseCount;
+  const diff = high.point - low.point;
+  const rawHighCount =
+    diff > 0 ? Math.ceil((totalNeeded - courseCount * low.point) / diff - 1e-9) : courseCount;
+  const highCount = Math.min(courseCount, Math.max(0, rawHighCount));
+  const lowCount = courseCount - highCount;
+
+  const items: GradeBreakdownItem[] = [];
+  if (highCount > 0) items.push({ grade: high.grade, count: highCount });
+  if (lowCount > 0) items.push({ grade: low.grade, count: lowCount });
+  return items;
+}

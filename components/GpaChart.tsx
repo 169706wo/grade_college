@@ -96,8 +96,8 @@ export function GpaChart({ summaries }: GpaChartProps) {
                 tickLine={false}
               />
               <YAxis
-                domain={[0, 4.5]}
-                ticks={[0, 1.0, 2.0, 3.0, 4.0, 4.5]}
+                domain={[2.0, 4.5]}
+                ticks={[2.0, 2.5, 3.0, 3.5, 4.0, 4.5]}
                 tick={{ fill: "#64748B", fontSize: 12 }}
                 axisLine={false}
                 tickLine={false}

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Calculator, CheckCircle2, AlertCircle } from "lucide-react";
-import { calculateTargetGpa, type GpaStats } from "@/lib/gpa";
+import { calculateTargetGpa, calculateGradeBreakdown, type GpaStats } from "@/lib/gpa";
 
 interface TargetGpaCalculatorProps {
   stats: GpaStats;
@@ -12,10 +12,12 @@ export function TargetGpaCalculator({ stats }: TargetGpaCalculatorProps) {
   const [scope, setScope] = useState<"overall" | "major">("overall");
   const [targetGpa, setTargetGpa] = useState<string>("4.00");
   const [remainingMajorCredits, setRemainingMajorCredits] = useState<string>("12");
+  const [remainingMajorCount, setRemainingMajorCount] = useState<string>("4");
   const [remainingGeneralCredits, setRemainingGeneralCredits] = useState<string>("6");
 
   const parsedTarget = Math.min(4.5, Math.max(0, Number(targetGpa) || 0));
   const parsedRemainingMajor = Math.max(0, Number(remainingMajorCredits) || 0);
+  const parsedMajorCount = Math.max(0, Math.floor(Number(remainingMajorCount) || 0));
   const parsedRemainingGeneral = Math.max(0, Number(remainingGeneralCredits) || 0);
 
   const remainingCredits =
@@ -29,6 +31,11 @@ export function TargetGpaCalculator({ stats }: TargetGpaCalculatorProps) {
     parsedTarget,
     remainingCredits
   );
+
+  const gradeBreakdown =
+    result.achievable && !result.alreadyAchieved
+      ? calculateGradeBreakdown(result.requiredAvgGpa, parsedMajorCount)
+      : [];
 
   return (
     <section className="bg-white rounded-2xl border border-[#EACEAA]/70 p-5 sm:p-6 shadow-xs flex flex-col justify-between">
@@ -73,8 +80,8 @@ export function TargetGpaCalculator({ stats }: TargetGpaCalculatorProps) {
           </button>
         </div>
 
-        {/* 앞으로 들을 전공/교양 학점 입력 */}
-        <div className="grid grid-cols-2 gap-3 mb-3">
+        {/* 앞으로 들을 전공 학점, 전공 수업 개수, 교양 학점 입력 */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
           <div>
             <label
               htmlFor="remaining-major-input"
@@ -90,6 +97,24 @@ export function TargetGpaCalculator({ stats }: TargetGpaCalculatorProps) {
               max="200"
               value={remainingMajorCredits}
               onChange={(e) => setRemainingMajorCredits(e.target.value)}
+              className="w-full h-11 px-3 rounded-xl border border-[#EACEAA]/80 bg-[#FBF7F2]/50 text-[#150C0C] font-medium focus:outline-none focus:ring-2 focus:ring-[#85431E]/20 focus:border-[#85431E]"
+            />
+          </div>
+          <div>
+            <label
+              htmlFor="remaining-major-count-input"
+              className="block text-xs font-medium text-slate-600 mb-1.5"
+            >
+              전공 수업 개수
+            </label>
+            <input
+              id="remaining-major-count-input"
+              type="number"
+              step="1"
+              min="0"
+              max="100"
+              value={remainingMajorCount}
+              onChange={(e) => setRemainingMajorCount(e.target.value)}
               className="w-full h-11 px-3 rounded-xl border border-[#EACEAA]/80 bg-[#FBF7F2]/50 text-[#150C0C] font-medium focus:outline-none focus:ring-2 focus:ring-[#85431E]/20 focus:border-[#85431E]"
             />
           </div>
@@ -187,6 +212,18 @@ export function TargetGpaCalculator({ stats }: TargetGpaCalculatorProps) {
             </span>
           </div>
           <p className="text-xs leading-relaxed opacity-90">{result.message}</p>
+          {gradeBreakdown.length > 0 && (
+            <p className="text-xs leading-relaxed font-medium mt-1.5 pt-1.5 border-t border-emerald-200/80">
+              필요 평점은 {result.requiredAvgGpa.toFixed(2)}입니다. 남은 전공{" "}
+              {parsedMajorCount}개에서{" "}
+              <span className="font-bold">
+                {gradeBreakdown
+                  .map((item) => `${item.grade} ${item.count}개`)
+                  .join(" ")}
+              </span>
+              를 받으면 달성 가능합니다.
+            </p>
+          )}
         </div>
       )}
     </section>

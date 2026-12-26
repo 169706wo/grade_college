@@ -8,8 +8,8 @@ interface StatsCardsProps {
 }
 
 export function StatsCards({ stats }: StatsCardsProps) {
-  const overallPercent = Math.min((stats.overallGpa / 4.5) * 100, 100);
-  const majorPercent = Math.min((stats.majorGpa / 4.5) * 100, 100);
+  const overallPercent = Math.min(Math.max(((stats.overallGpa - 2.0) / 2.5) * 100, 0), 100);
+  const majorPercent = Math.min(Math.max(((stats.majorGpa - 2.0) / 2.5) * 100, 0), 100);
 
   return (
     <section
